@@ -1,10 +1,15 @@
-/* Manavea in 3D: built from the Manavea logo.
-   Green circle = head, white crescent = suit + badge, purple and cyan figures = left and right sleeves + boots.
+/* Manavea in 3D: the Manavea guide.
+   Green head, white suit, purple and cyan sleeves and boots, and the Manavea M logo on the chest badge.
+   Styles (same colours and M badge): "classic" (the Manavea guide, used by default), "star" (big shiny eyes in a glass
+   space helmet, jetpack), "sparkle" (big glossy eyes, bow, twinkles), "astro" (glass helmet, jetpack), "hover" (floats
+   on a glowing ring). Change it with LDF3D.style = "star" before creating, or {style} per guide.
    Needs three.js (r128). Usage:
      const bot = LDF3D.create(canvas, {shadow:true});
      bot.set({act:"wave", facing:0, talking:false, colour:"#22b8cc", look:[0,0]});
    Moves: idle walk fly hover popup wave handshake highfive thumbs love celebrate nod shake listen think talk assign */
 (function () {
+  // the M logo for the chest badge (icons/mark.png, next to this script's folder)
+  const MARK = (() => { try { return new URL('../icons/mark.png', document.currentScript.src).href; } catch { return 'icons/mark.png'; } })();
   const T = THREE, D = Math.PI / 180, s = Math.sin, c = Math.cos;
 
   function mat(color, o) {
@@ -50,8 +55,8 @@
     const M = {
       lime: mat(0xa8c81e, { roughness: .3, clearcoat: .8 }), white: mat(0xf3f0eb, { roughness: .42 }),
       grey: mat(0x5f5a6a, { roughness: .55, clearcoat: .2 }), purple: mat(0x7a2a92), cyan: mat(0x10a6bd),
-      glove: mat(0xfdfcfa, { roughness: .55, clearcoat: .25 }), badge: mat(0xffffff, { roughness: .3 }),
-      cradle: mat(0xb9b4ad), stem: mat(0x7c9810),
+      glove: mat(0xfdfcfa, { roughness: .55, clearcoat: .25 }), badge: mat(0x0d1137, { roughness: .3 }),
+      cradle: mat(0xe2b04a, { roughness: .3, clearcoat: .8 }), stem: mat(0x7c9810),
       dark: new T.MeshPhysicalMaterial({ color: new T.Color(0x17162a).convertSRGBToLinear(), roughness: .15, clearcoat: 1 }),
       white2: new T.MeshBasicMaterial({ color: 0xffffff }),
       pink: new T.MeshBasicMaterial({ color: new T.Color(0xff6f9f).convertSRGBToLinear(), transparent: true, opacity: .55, depthWrite: false }),
@@ -84,10 +89,9 @@
     const badge = new T.Group(); badge.position.set(0, 1.05, .635); body.add(badge);
     const disc = new T.Mesh(new T.CylinderGeometry(.21, .21, .05, 40), M.badge); disc.rotation.x = Math.PI / 2; badge.add(disc);
     const ring = new T.Mesh(new T.TorusGeometry(.21, .016, 8, 40), M.cradle); ring.position.z = .01; badge.add(ring);
-    const cup = new T.Mesh(new T.TorusGeometry(.1, .024, 10, 28, Math.PI), M.cradle); cup.rotation.z = Math.PI; cup.position.set(0, .01, .03); badge.add(cup);
-    [[M.lime, 0, .0, .046], [M.purple, -.09, .085, .034], [M.cyan, .09, .085, .034]].forEach(([m, x, y, r]) => {
-      const b = new T.Mesh(new T.SphereGeometry(r, 16, 12), m); b.position.set(x, y, .04); badge.add(b);
-    });
+    const logo = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0 });
+    new T.TextureLoader().load(MARK, (tx) => { if (tx.encoding !== undefined) tx.encoding = T.sRGBEncoding; logo.map = tx; logo.opacity = 1; logo.needsUpdate = true; });
+    const m = new T.Mesh(new T.PlaneGeometry(.3, .3), logo); m.position.z = .03; badge.add(m);
     // arms: purple sleeve left, cyan sleeve right, white gloves with coloured cuffs
     R.arms = {};
     [["L", -1, M.purple], ["R", 1, M.cyan]].forEach(([n, k, m]) => {
@@ -136,7 +140,78 @@
     // jet glow under the boots when flying
     const jet = new T.Mesh(new T.CircleGeometry(.55, 32), M.jet); jet.rotation.x = -Math.PI / 2; jet.position.y = -.05; body.add(jet);
     Object.assign(R, { root, body, torso, neck, head, face, eyes, smile, flat, open, bulb, halo, jet, ant, M });
+    R.fx = [];
+    dress(R, o.style || (window.LDF3D && window.LDF3D.style) || "classic");
     return R;
+  }
+
+  // ---------- styles: extra parts on top of the classic guide (animations stay the same) ----------
+  let STAR = null;
+  function starTex() {
+    if (STAR) return STAR;
+    const cv = document.createElement("canvas"); cv.width = cv.height = 64; const g = cv.getContext("2d");
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(.25, "rgba(255,255,255,.5)"); r.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = r; g.beginPath(); g.moveTo(32, 0); g.quadraticCurveTo(36, 28, 64, 32); g.quadraticCurveTo(36, 36, 32, 64); g.quadraticCurveTo(28, 36, 0, 32); g.quadraticCurveTo(28, 28, 32, 0); g.fill();
+    STAR = new T.CanvasTexture(cv); return STAR;
+  }
+  function glowSprite(col, size, op) { const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex(), color: col, transparent: true, opacity: op == null ? .9 : op, depthWrite: false })); sp.scale.setScalar(size); return sp; }
+  function dress(R, style) {
+    const M = R.M;
+    const glossy = () => {
+      M.lime.color.set(0xb4d82a).convertSRGBToLinear(); M.lime.roughness = .16; M.lime.clearcoat = 1;
+      M.purple.color.set(0x9a46c8).convertSRGBToLinear(); M.cyan.color.set(0x22c2d8).convertSRGBToLinear();
+      [M.white, M.purple, M.cyan, M.glove].forEach((m) => { m.clearcoat = 1; m.roughness = .22; });
+    };
+    const bigEyes = (k = 1.5) => ["L", "R"].forEach((n) => { const e = R.eyes[n]; e.g.scale.setScalar(k); e.cheek.scale.set(.22, .13, .03);
+      const star = new T.Sprite(new T.SpriteMaterial({ map: starTex(), color: 0xffffff, transparent: true, depthWrite: false })); star.scale.setScalar(.16); star.position.set(-.06, .08, .12); e.g.add(star); });
+    if (style === "star") { glossy(); R.head.scale.setScalar(.98); bigEyes(1.42); style = "astro"; }   // the chosen Manavea look: cute big eyes inside the astro helmet
+    if (style === "sparkle") {
+      glossy(); R.head.scale.setScalar(1.06); bigEyes(1.5);
+      // a little gold crown of light over the antenna, and a heart on the cheek side
+      const bow = new T.Group(); bow.position.set(.55, .72, .35); bow.rotation.z = -.5; R.head.add(bow);
+      [-1, 1].forEach((k) => { const l = new T.Mesh(new T.SphereGeometry(.16, 18, 12), M.purple); l.scale.set(1.2, .8, .5); l.position.x = .15 * k; l.rotation.z = .4 * k; bow.add(l); ink(l, .06); });
+      const knot = new T.Mesh(new T.SphereGeometry(.07, 14, 10), M.cyan); bow.add(knot);
+      // twinkles around the head
+      const cols = [0xf6dc9a, 0xff9fc4, 0x8ff0ff, 0xf6dc9a, 0xffffff, 0xff9fc4];
+      const tw = cols.concat(cols).map((col, i) => { const sp = new T.Sprite(new T.SpriteMaterial({ map: starTex(), color: col, transparent: true, depthWrite: false })); R.body.add(sp); return { sp, a: i / 12 * Math.PI * 2, r: 1.35 + (i % 3) * .22, y: 1.2 + (i % 4) * .45, f: .6 + i * .11 }; });
+      R.fx.push((t) => tw.forEach((w) => { const a = w.a + t * .45; w.sp.position.set(Math.cos(a) * w.r, w.y + Math.sin(t * 1.6 + w.a) * .12, Math.sin(a) * w.r * .6);
+        const k = .5 + .5 * Math.sin(t * 3 * w.f + w.a); w.sp.material.opacity = .35 + .65 * k; w.sp.scale.setScalar(.18 + .26 * k); }));
+    }
+    if (style === "astro") {
+      // a glass helmet with a bright rim, a gold collar, a jetpack and a glowing badge
+      const glass = new T.MeshPhysicalMaterial({ color: 0xbfefff, transparent: true, opacity: .26, roughness: .02, metalness: .1, clearcoat: 1, clearcoatRoughness: .02, depthWrite: false, side: T.DoubleSide });
+      const helm = new T.Mesh(new T.SphereGeometry(1.16, 48, 32), glass); R.head.add(helm);
+      const shine = new T.Mesh(new T.TorusGeometry(.9, .04, 8, 40, 1.4), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8 }));
+      shine.position.set(-.05, .1, .62); shine.rotation.set(-.2, -.35, 1.75); R.head.add(shine);
+      const rim = new T.Mesh(new T.TorusGeometry(1.15, .03, 8, 64), new T.MeshBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: .55 })); R.head.add(rim);
+      [-1, 1].forEach((k) => { const pad = new T.Mesh(new T.SphereGeometry(.2, 18, 12), M.cradle); pad.scale.set(1.2, .6, 1); pad.position.set(.55 * k, 1.5, 0); R.body.add(pad); ink(pad, .05); });
+      const collar = new T.Mesh(new T.TorusGeometry(.6, .085, 14, 48), M.cradle); collar.rotation.x = Math.PI / 2; collar.position.y = .08; R.neck.add(collar); collar.castShadow = true;
+      const lights = [0x8ff0ff, 0xf6dc9a, 0x8ff0ff].map((col, i) => { const b = new T.Mesh(new T.SphereGeometry(.035, 10, 8), new T.MeshBasicMaterial({ color: col })); const a = (i - 1) * .5; b.position.set(Math.sin(a) * .6, .14, Math.cos(a) * .6); R.neck.add(b); return b; });
+      const packM = mat(0xf3f0eb, { roughness: .3, clearcoat: 1 });
+      const pack = new T.Mesh(new T.CylinderGeometry(.34, .3, .62, 28), packM); pack.scale.set(1.15, 1, .7); pack.position.set(0, 1.16, -.62); pack.castShadow = true; R.body.add(pack); ink(pack, .04);
+      const flame = new T.MeshBasicMaterial({ color: 0x7fe7f2, transparent: true, opacity: .8, depthWrite: false });
+      const jets = [-1, 1].map((k) => { const n = new T.Mesh(new T.CylinderGeometry(.09, .12, .16, 20), M.purple); n.position.set(.2 * k, .78, -.64); R.body.add(n);
+        const g = glowSprite(0x7fe7f2, .45, .8); g.position.set(.2 * k, .62, -.64); R.body.add(g);
+        const f = new T.Mesh(new T.ConeGeometry(.08, .3, 16), flame); f.rotation.x = Math.PI; f.position.set(.2 * k, .56, -.64); R.body.add(f); return { g, f }; });
+      const badgeGlow = glowSprite(0xf6dc9a, .75, .55); badgeGlow.position.set(0, 1.05, .6); R.body.add(badgeGlow);
+      R.fx.push((t) => { const k = .75 + .25 * Math.sin(t * 18); jets.forEach((j) => { j.g.material.opacity = .5 + .4 * k; j.f.scale.set(1, .7 + .5 * k, 1); });
+        badgeGlow.material.opacity = .35 + .25 * Math.sin(t * 2.4); lights.forEach((b, i) => { b.visible = Math.sin(t * 3 + i * 2) > -.3; }); });
+    }
+    if (style === "hover") {
+      // no legs: the guide floats on a glowing ring with a soft beam of light under it
+      R.legs.forEach((h) => { h.visible = false; });
+      const pod = new T.Mesh(new T.SphereGeometry(.5, 32, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), mat(0xf3f0eb, { roughness: .3, clearcoat: 1 }));
+      pod.scale.set(1.18, .7, 1.18); pod.position.y = .66; pod.castShadow = true; R.body.add(pod); ink(pod, .03);
+      const ringM = new T.MeshBasicMaterial({ color: 0x8ff0ff });
+      const ring = new T.Mesh(new T.TorusGeometry(.62, .06, 12, 48), ringM); ring.rotation.x = Math.PI / 2; ring.position.y = .48; R.body.add(ring);
+      const glow = glowSprite(0x7fe7f2, 2.2, .85); glow.position.y = .3; R.body.add(glow);
+      const beam = new T.Mesh(new T.ConeGeometry(.55, .5, 32, 1, true), new T.MeshBasicMaterial({ color: 0x7fe7f2, transparent: true, opacity: .14, depthWrite: false, side: T.DoubleSide }));
+      beam.position.y = .2; beam.scale.set(1.25, 1.6, 1.25); R.body.add(beam);
+      const dots = [0, 1, 2, 3, 4, 5].map((i) => { const d = new T.Mesh(new T.SphereGeometry(.028, 8, 6), new T.MeshBasicMaterial({ color: i % 2 ? 0xf6dc9a : 0xffffff })); R.body.add(d); return d; });
+      R.fx.push((t, p) => { ring.rotation.z = t * 1.5; glow.material.opacity = .5 + .25 * Math.sin(t * 4); beam.material.opacity = .1 + .06 * Math.sin(t * 4);
+        R.body.position.y = (p.y || 0) + .18 + Math.sin(t * 2) * .06;
+        dots.forEach((d, i) => { const a = t * 2.2 + i / 6 * Math.PI * 2; d.position.set(Math.cos(a) * .62, .48, Math.sin(a) * .62); }); });
+    }
   }
 
   // ---------- feelings: eyebrows (height, tilt), eye opening, smile (-1 frown .. 1 big smile), blush ----------
@@ -250,6 +325,7 @@
     R.open.scale.set(p.mouth === "open" ? .1 : .075, .02 + .07 * p.open, .03);
     R.M.jet.opacity = p.jet * .45; R.jet.scale.setScalar(.8 + p.jet * .3);
     const pulse = 1 + Math.max(0, s(t * 4)) * .12; R.bulb.scale.setScalar(pulse); R.halo.scale.setScalar(pulse * (1 + Math.max(0, s(t * 4)) * .2));
+    if (R.fx) R.fx.forEach((f) => f(t, p));
   }
 
   // one character to put in your own scene (for a whole team walking around)
@@ -293,7 +369,7 @@
     const fill = new T.DirectionalLight(0xffe4ef, .35); fill.position.set(5, 1, 4); scene.add(fill);
     const ground = new T.Mesh(new T.PlaneGeometry(8, 8), new T.ShadowMaterial({ opacity: opts.shadowOpacity == null ? .28 : opts.shadowOpacity }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.visible = opts.ground !== false; scene.add(ground);
-    const R = build(); scene.add(R.root);
+    const R = build({ style: opts.style }); scene.add(R.root);
     const st = { act: "idle", t0: performance.now(), facing: 0, talking: false, look: [0, 0], cur: null, colour: "#2cc3d6", emo: null, mouth: 0, mouthAt: 0, env: null };
 
     function lerp(a, b, k) { return a + (b - a) * k; }
