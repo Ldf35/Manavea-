@@ -1315,3 +1315,7 @@ select {
 .art-banner { display: block; width: 100%; height: auto; margin: 0 0 28px; border-radius: 26px; box-shadow: 0 18px 48px rgba(75, 29, 122, .16); border: 5px solid #fff; }
 .art-in-card { display: block; width: 100%; height: auto; margin: 0 0 16px; border-radius: 18px; }
 @media (max-width: 600px) { .art-banner { border-radius: 18px; border-width: 3px; } }
+.mh-mic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #ece4f7; color: #4b1d7a; cursor: pointer; }
+.mh-mic.on { background: #d6336c; color: #fff; animation: mh-pulse 1.2s infinite; }
+@keyframes mh-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(214, 51, 108, .45); } 50% { box-shadow: 0 0 0 8px rgba(214, 51, 108, 0); } }
+@media (prefers-reduced-motion: reduce) { .mh-mic.on { animation: none; } }

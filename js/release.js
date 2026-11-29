@@ -80,7 +80,7 @@
   }
 
   // live.js asks here before reading numbers that belong to a module
-  window.MANAVEA_RELEASE = { ready, open, fnOpen: async (fn) => { await ready; return open(FN[fn]); } };
+  window.MANAVEA_RELEASE = { ready, open, linkOpen: (href) => open(moduleOfLink(href)), fnOpen: async (fn) => { await ready; return open(FN[fn]); } };
 
   const dom = new Promise((r) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r()));
   Promise.all([ready, dom]).then(() => {

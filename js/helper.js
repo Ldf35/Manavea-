@@ -17,7 +17,7 @@
     title: 'Manavea Helper', ask: 'Ask me', ph: 'Ask a question…', open: 'Open', close: 'Close', send: 'Send',
     hello: 'Hi! I am the Manavea Helper. Ask me about learning, classes, the community feed, Pathfinder or how to join.',
     note: 'Answers come from Manavea’s AI helper. Please do not share personal details.',
-    listen: 'Listen', readAloud: 'Read answers aloud',
+    listen: 'Listen', readAloud: 'Read answers aloud', speakQ: 'Speak your question', listening: 'Listening…', micBlocked: 'The microphone is blocked. Allow it in your browser, or type your question.',
     dunno: 'I am not sure about that one. You can see all the ways to take part here:', joinPage: 'See how to join',
     closed: 'That part of Manavea is not open yet. Manavea opens step by step, so every part works well and safely first. For now you can learn, join your class, use Pathfinder and share in the Community Feed.',
   };
@@ -51,7 +51,26 @@
   }
   // only our own safe formatting: **bold** and [text](#/page) links (opened in the app)
   const fmt = (txt) => esc(txt).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
-    .replace(/\[([^\]]+)\]\((#\/[\w/#?=&.-]*)\)/g, (m, t, h) => `<a href="${esc(APP + h)}" target="_blank" rel="noopener noreferrer">${t}</a>`).replace(/\n/g, '<br>');
+    // a link to a part that is not open (yet) is shown as plain text: the Helper never sends people there
+    .replace(/\[([^\]]+)\]\((#\/[\w/#?=&.-]*)\)/g, (m, t, h) => (window.MANAVEA_RELEASE && !window.MANAVEA_RELEASE.linkOpen(APP + h) ? t
+      : `<a href="${esc(APP + h)}" target="_blank" rel="noopener noreferrer">${t}</a>`)).replace(/\n/g, '<br>');
+  // speak your question (where the browser can: Chrome, Edge, Safari)
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, listening = false;
+  function listen() {
+    const btn = root.querySelector('.mh-mic'), inp = root.querySelector('.mh-in');
+    if (listening && rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = 'en-GB'; rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.onstart = () => { listening = true; btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true'); inp.placeholder = T.listening; };
+    rec.onresult = (e) => { inp.value = Array.from(e.results).map((r) => r[0].transcript).join(' '); };
+    rec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') add('ai', esc(T.micBlocked)); };
+    rec.onend = () => {
+      listening = false; btn.classList.remove('on'); btn.setAttribute('aria-pressed', 'false'); inp.placeholder = T.ph;
+      const q = inp.value.trim(); if (q.length >= 2) { inp.value = ''; spoken = true; ask(q); }
+    };
+    try { rec.start(); } catch { /* already listening */ }
+  }
+  let spoken = false;
 
   let root, log, isOpen = false, busyNow = false;
   const hist = [];
@@ -107,13 +126,14 @@
       out = (e && e.limit ? `${esc(e.message)}<br><br>` : '') + faq(q);
     }
     wait.innerHTML = out + ('speechSynthesis' in window ? `<button type="button" class="mh-hear" data-hear="1" aria-label="${T.listen}">🔊 ${T.listen}</button>` : '');
-    if (store.get('mv.helper.speak') === '1') speak(wait);
+    if (spoken || store.get('mv.helper.speak') === '1') { speak(wait); spoken = false; }
     log.scrollTop = 1e6;
     busyNow = false;
   }
 
   function setOpen(v) {
     isOpen = v;
+    if (!v) { try { if (rec && listening) rec.stop(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch { /* ignore */ } }
     root.querySelector('.mh-panel').hidden = !v;
     root.querySelector('.mh-fab').setAttribute('aria-expanded', String(v));
     document.body.classList.toggle('mh-open', v);
@@ -135,6 +155,7 @@
         <header><b><span class="mh-av mh-guide" aria-hidden="true"><img src="icons/guide-face.png" alt="" width="34" height="34"></span> ${T.title}</b><button type="button" class="mh-x" aria-label="${T.close}">✕</button></header>
         <div class="mh-log" aria-live="polite"></div><div class="mh-chips"></div>
         <form class="mh-form" autocomplete="off"><label class="mh-sr" for="mh-in">${T.ph}</label><input id="mh-in" class="mh-in" maxlength="600" placeholder="${T.ph}" required>
+          ${SR ? `<button type="button" class="mh-mic" aria-pressed="false" aria-label="${T.speakQ}" title="${T.speakQ}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></svg></button>` : ''}
           <button class="mh-send" aria-label="${T.send}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button></form>
         ${'speechSynthesis' in window ? `<label class="mh-read"><input type="checkbox" class="mh-readbox" ${store.get('mv.helper.speak') === '1' ? 'checked' : ''}> 🔊 ${T.readAloud}</label>` : ''}
         <p class="mh-note">${T.note}</p>
@@ -144,6 +165,7 @@
     root.addEventListener('click', (e) => {
       if (e.target.closest('.mh-fab')) setOpen(!isOpen);
       else if (e.target.closest('.mh-x')) setOpen(false);
+      else if (e.target.closest('.mh-mic')) listen();
       else if (e.target.closest('[data-hear]')) speak(e.target.closest('.mh-m'));
       else if (e.target.closest('[data-q]')) ask(e.target.closest('[data-q]').dataset.q);
     });
