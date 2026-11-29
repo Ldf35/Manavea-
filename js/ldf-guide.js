@@ -171,7 +171,7 @@
     if (lite()) return;
     try { await load3d(); } catch (e) { return; }
     el = document.createElement('div'); el.className = 'ldfg'; el.setAttribute('aria-live', 'polite');
-    el.innerHTML = `<div class="ldfg-say" hidden><b>Manavea</b><span></span><p class="ldfg-act"><a href="${APP}" target="_blank" rel="noopener noreferrer">Open the Manavea app</a><button type="button" data-hide>Hide</button></p></div>
+    el.innerHTML = `<div class="ldfg-say" hidden><b>Manavea</b><span></span><p class="ldfg-act"><a href="${APP}" data-open-helper>💬 Ask me anything</a><button type="button" data-hide>Hide</button></p></div>
       <canvas aria-label="Manavea, the AI guide. Tap to hear about this part of the page."></canvas><button type="button" class="ldfg-show" data-show hidden>Manavea</button>`;
     document.body.appendChild(el);
     sayEl = el.querySelector('.ldfg-say');
@@ -179,7 +179,7 @@
     try { bot = window.LDF3D.create(cv, { shadow: true }); bot.start(); } catch (e) { el.remove(); el = null; return; }
     const fit = () => { cv.style.width = W() + 'px'; cv.style.height = H() + 'px'; el.style.width = W() + 'px'; bot.size(W(), H()); };
     fit(); addEventListener('resize', fit);
-    cv.addEventListener('click', () => { if (sayEl.hidden) { tell(cur, true); bot.set({ act: 'wave' }); } else window.open(APP, '_blank', 'noopener'); });
+    cv.addEventListener('click', () => { if (sayEl.hidden) { tell(cur, true); bot.set({ act: 'wave' }); } else if (window.MANAVEA_HELPER) window.MANAVEA_HELPER.open(); else window.open(APP, '_blank', 'noopener'); });
     el.addEventListener('click', (e) => {
       if (e.target.closest('[data-hide]')) { el.classList.add('min'); sayEl.hidden = true; el.querySelector('[data-show]').hidden = false; store.set('ldf-guide', 'min'); }
       if (e.target.closest('[data-show]')) { el.classList.remove('min'); el.querySelector('[data-show]').hidden = true; store.set('ldf-guide', ''); tell(cur, true); bot.set({ act: 'wave' }); }
