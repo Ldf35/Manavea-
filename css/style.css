@@ -1283,6 +1283,13 @@ select {
   background: radial-gradient(120% 140% at 100% 0%, rgba(14, 124, 138, .35), transparent 55%), linear-gradient(135deg, #7b2a8e, #1f4fd1); }
 .mh-panel header b { display: flex; align-items: center; gap: 8px; }
 .mh-av { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #f1ecfc; color: #7b2a8e; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+/* the Manavea guide is the Helper's face (the same as in the app): in the header and beside each answer */
+.mh-av.mh-guide { width: 38px; height: 38px; overflow: hidden; }
+.mh-av.mh-guide img { width: 100%; height: 100%; display: block; }
+.mh-log .mh-m.ai { position: relative; margin-left: 38px; }
+.mh-log .mh-m.ai::before { content: ''; position: absolute; left: -38px; bottom: 0; width: 30px; height: 30px; border-radius: 50%; background: #f1ecfc url(../icons/guide-face.png) center / cover; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
+.mh-hear { display: flex; width: max-content; align-items: center; gap: 4px; margin-top: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(123, 42, 142, .35); background: transparent; color: #5b1f6b; font: inherit; font-size: .8rem; cursor: pointer; }
+.mh-read { display: flex; align-items: center; gap: 6px; margin: 0 14px 6px; font-size: .85rem; color: var(--muted); cursor: pointer; }
 .mh-x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .16); color: #fff; font-size: 16px; cursor: pointer; }
 .mh-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .mh-m { max-width: 88%; padding: 10px 14px; border-radius: 18px; line-height: 1.5; font-size: .95rem; overflow-wrap: anywhere; }

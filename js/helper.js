@@ -17,6 +17,7 @@
     title: 'Manavea Helper', ask: 'Ask me', ph: 'Ask a question…', open: 'Open', close: 'Close', send: 'Send',
     hello: 'Hi! I am the Manavea Helper. Ask me about learning, classes, the community feed, Pathfinder or how to join.',
     note: 'Answers come from Manavea’s AI helper. Please do not share personal details.',
+    listen: 'Listen', readAloud: 'Read answers aloud',
     dunno: 'I am not sure about that one. You can see all the ways to take part here:', joinPage: 'See how to join',
     closed: 'That part of Manavea is not open yet. Manavea opens step by step, so every part works well and safely first. For now you can learn, join your class, use Pathfinder and share in the Community Feed.',
   };
@@ -54,6 +55,16 @@
 
   let root, log, isOpen = false, busyNow = false;
   const hist = [];
+  // read an answer aloud (the same as the app's Listen button)
+  function speak(el) {
+    if (!('speechSynthesis' in window) || !el) return;
+    const c = el.cloneNode(true); c.querySelectorAll('button').forEach((b) => b.remove());
+    const txt = c.textContent.replace(/\s+/g, ' ').trim(); if (!txt) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(txt.slice(0, 1500)); u.lang = 'en-GB';
+    const v = window.speechSynthesis.getVoices().find((x) => /^en-GB/i.test(x.lang)) || window.speechSynthesis.getVoices().find((x) => /^en/i.test(x.lang)); if (v) u.voice = v;
+    window.speechSynthesis.resume(); window.speechSynthesis.speak(u);
+  }
   const add = (role, html) => { log.insertAdjacentHTML('beforeend', `<div class="mh-m ${role}">${html}</div>`); log.scrollTop = log.scrollHeight; return log.lastElementChild; };
 
   async function ask(q) {
@@ -95,7 +106,8 @@
       // the AI is busy, offline or the day's questions are used up: the built-in answer still helps
       out = (e && e.limit ? `${esc(e.message)}<br><br>` : '') + faq(q);
     }
-    wait.innerHTML = out;
+    wait.innerHTML = out + ('speechSynthesis' in window ? `<button type="button" class="mh-hear" data-hear="1" aria-label="${T.listen}">🔊 ${T.listen}</button>` : '');
+    if (store.get('mv.helper.speak') === '1') speak(wait);
     log.scrollTop = 1e6;
     busyNow = false;
   }
@@ -118,12 +130,13 @@
     if (document.getElementById('mh-root')) return;
     root = document.createElement('div');
     root.id = 'mh-root';
-    root.innerHTML = `<button type="button" class="mh-fab" aria-label="${T.title}" aria-expanded="false" aria-controls="mh-panel"><img src="assets/ldf-icon.png" alt="" width="34" height="34" onerror="this.style.display='none'"><span class="mh-tip">${T.ask}</span></button>
+    root.innerHTML = `<button type="button" class="mh-fab" aria-label="${T.title}" aria-expanded="false" aria-controls="mh-panel"><img src="icons/mark.png" alt="" width="34" height="34" onerror="this.style.display='none'"><span class="mh-tip">${T.ask}</span></button>
       <section class="mh-panel" id="mh-panel" role="dialog" aria-label="${T.title}" hidden>
-        <header><b><span class="mh-av" aria-hidden="true">✦</span> ${T.title}</b><button type="button" class="mh-x" aria-label="${T.close}">✕</button></header>
+        <header><b><span class="mh-av mh-guide" aria-hidden="true"><img src="icons/guide-face.png" alt="" width="34" height="34"></span> ${T.title}</b><button type="button" class="mh-x" aria-label="${T.close}">✕</button></header>
         <div class="mh-log" aria-live="polite"></div><div class="mh-chips"></div>
         <form class="mh-form" autocomplete="off"><label class="mh-sr" for="mh-in">${T.ph}</label><input id="mh-in" class="mh-in" maxlength="600" placeholder="${T.ph}" required>
           <button class="mh-send" aria-label="${T.send}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button></form>
+        ${'speechSynthesis' in window ? `<label class="mh-read"><input type="checkbox" class="mh-readbox" ${store.get('mv.helper.speak') === '1' ? 'checked' : ''}> 🔊 ${T.readAloud}</label>` : ''}
         <p class="mh-note">${T.note}</p>
       </section>`;
     document.body.appendChild(root);
@@ -131,8 +144,10 @@
     root.addEventListener('click', (e) => {
       if (e.target.closest('.mh-fab')) setOpen(!isOpen);
       else if (e.target.closest('.mh-x')) setOpen(false);
+      else if (e.target.closest('[data-hear]')) speak(e.target.closest('.mh-m'));
       else if (e.target.closest('[data-q]')) ask(e.target.closest('[data-q]').dataset.q);
     });
+    root.querySelector('.mh-readbox')?.addEventListener('change', (e) => { store.set('mv.helper.speak', e.target.checked ? '1' : '0'); if (!e.target.checked) window.speechSynthesis.cancel(); });
     root.querySelector('.mh-form').addEventListener('submit', (e) => { e.preventDefault(); const i = root.querySelector('.mh-in'); const q = i.value; i.value = ''; ask(q); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) setOpen(false); });
     // the 3D guide's "talk" link opens this chat
