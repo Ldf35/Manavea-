@@ -8,6 +8,9 @@
   const safe = (u) => (/^https?:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? u : '');
 
   async function rpc(fn, args = {}) {
+    // Manavea opens step by step (release.js): numbers of a part that is not open are not asked for
+    const R = window.MANAVEA_RELEASE;
+    if (R && !(await R.fnOpen(fn))) throw new Error('not open yet');
     const r = await fetch(`${API.url}/rest/v1/rpc/${fn}`, {
       method: 'POST', headers: { apikey: API.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args),
     });

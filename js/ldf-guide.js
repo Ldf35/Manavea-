@@ -9,10 +9,12 @@
 
   // What Manavea says for each section, by its heading. [words, move, colour]
   const SAY = {
-    'Building stronger lives. Creating thriving communities.': ['Ayubowan! I’m the Manavea helper. Scroll down and I’ll show you around.', 'wave', '#8b5cf6'],
+    'Learn, share and grow, together.': ['Ayubowan! I’m the Manavea helper. Scroll down and I’ll show you around.', 'wave', '#8b5cf6'],
+    'Start here': ['Five parts of Manavea are open now: the Community Feed, the Learning Hub, Smart Classroom, Pathfinder and Messages. Tap one to open it in the app.', 'point', '#22c3dd'],
+    'Coming soon to Manavea': ['More is on the way! Manavea opens step by step, so every part is safe and works well first.', 'celebrate', '#ec4899'],
     'Our idea': ['Our idea in four points. Every person has value, and help always comes with dignity.', 'love', '#a78bfa'],
     'Progress Begins with People.': ['Everything we do starts with people: support for families, learning, and taking part in the community.', 'talk', '#22c3dd'],
-    'There is a place for you at Manavea.': ['Join us! Be a Coach, a counsellor, a volunteer, a workshop host, a partner, or part of our team.', 'celebrate', '#ec4899'],
+    'There is a place for you at Manavea.': ['Join us! Learn, teach as a Coach, volunteer, or be part of our team.', 'celebrate', '#ec4899'],
     'Nobody should have to choose between dinner and learning.': ['This is why we do it this way: there is always a free way to learn, everyone gives what they can, and the people who help are treated fairly.', 'love', '#a78bfa'],
     'Because someone once taught us too': ['Every Coach shares free courses, because we never want money to stop anyone from learning.', 'love', '#2fc3d4'],
     'Give what you can, find what you need.': ['Manavea Market! Buy from local shops, or give things you no longer need. Our district team checks every free item.', 'celebrate', '#f59e0b'],
